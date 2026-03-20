@@ -40,8 +40,7 @@ export function registerTools(server: McpServer, api: GremlinApi) {
     server.tool(
       tool.name,
       tool.description,
-      tool.schema, 
-      //tool.annotations || { example: "annotation"},
+      tool.schema,
       async (args: Record<string, any>, extra: any) => {
         try {
           // Use type assertion to satisfy TypeScript's type checking

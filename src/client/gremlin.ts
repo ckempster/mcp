@@ -1,11 +1,6 @@
 import cache, { Cache } from '@stacksjs/ts-cache';
 
 
-export interface Team {
-  identifier: string;
-  name: string;
-}
-
 export interface Service {
   serviceId: string;
   teamId: string;
@@ -141,7 +136,7 @@ export interface ReliabilityTestSuite {
   name: string;
   description?: string;
   targetTeamIds: string[];
-  testResponses: any[];
+  testResponses: unknown[];
   excludedRiskIds?: string[];
 }
 
@@ -167,9 +162,7 @@ export interface PricingReport {
 
 export type ReportPeriod = 'MONTHS' | 'WEEKS' | 'DAYS';
 
-export interface User { }
-
-export interface Team { 
+export interface Team {
   identifier: string;
   name: string;
   companyId: string;
@@ -187,12 +180,6 @@ export class GremlinApi {
         })
   }
 
-  async listUsers(): Promise<User[]> {
-    return this.requestWithRetry<User[]>('users', {
-      method: 'GET',
-    });
-  }
-
   async listTeams(): Promise<Team[]> {
     return this.requestWithRetry<Team[]>('teams', {
       method: 'GET',
@@ -204,12 +191,6 @@ export class GremlinApi {
       throw new Error('teamId is required to fetch the team details.');
     }
     return this.requestWithRetry<Team>(`teams/${teamId}`, {
-      method: 'GET',
-    });
-  }
-
-  async listTeamsForCompany(): Promise<Team[]> {
-    return this.requestWithRetry<Team[]>('teams', {
       method: 'GET',
     });
   }
@@ -227,7 +208,7 @@ export class GremlinApi {
     }
 
     const params: Record<string, any> = { teamId };
-    if (date && date !== 'undefined') {
+    if (date) {
       params.date = date;
     }
 
@@ -237,32 +218,32 @@ export class GremlinApi {
     });
   }
 
-  async getServiceDependencies(serviceId: string, teamId: string): Promise<ReliabilityReport> {
+  async getServiceDependencies(serviceId: string, teamId: string): Promise<unknown> {
     if (!serviceId || !teamId) {
       throw new Error('Both serviceId and teamId are required to fetch the service dependencies.');
     }
 
-    return this.requestWithRetry<ReliabilityReport>(`services/${serviceId}/dependencies`, {
+    return this.requestWithRetry<unknown>(`services/${serviceId}/dependencies`, {
       method: 'GET',
       params: { teamId },
     });
   }
 
-  async getServiceStatusChecks(serviceId: string, teamId: string): Promise<ReliabilityReport> {
+  async getServiceStatusChecks(serviceId: string, teamId: string): Promise<unknown> {
     if (!serviceId || !teamId) {
       throw new Error('Both serviceId and teamId are required to fetch the service status checks.');
     }
-    return this.requestWithRetry<ReliabilityReport>(`services/${serviceId}/status-checks`, {
+    return this.requestWithRetry<unknown>(`services/${serviceId}/status-checks`, {
       method: 'GET',
       params: { teamId },
     });
   }
 
-  async getServiceRisks(serviceId: string, teamId: string): Promise<ReliabilityReport> {
-    if (!serviceId || !teamId) { 
+  async getServiceRisks(serviceId: string, teamId: string): Promise<unknown> {
+    if (!serviceId || !teamId) {
       throw new Error('Both serviceId and teamId are required to fetch the service risks.');
-    } 
-    return this.requestWithRetry<ReliabilityReport>(`services/${serviceId}/risk-summary`, {
+    }
+    return this.requestWithRetry<unknown>(`services/${serviceId}/risk-summary`, {
       method: 'GET',
       params: { teamId },
     });
@@ -303,7 +284,7 @@ export class GremlinApi {
 
     const path = testId ? `reliability-tests/${testId}/runs` : `reliability-tests/runs`;
 
-    return this.requestWithRetry<Promise<Page<ReliabilityTestRun> | ReliabilityTestRun>>(path, {
+    return this.requestWithRetry<Page<ReliabilityTestRun> | ReliabilityTestRun>(path, {
       method: 'GET',
       params,
     });
@@ -346,8 +327,8 @@ export class GremlinApi {
     );
   }
 
-  async getService(serviceId: string, teamId: string): Promise<Page<Service>> {
-    return this.requestWithRetry<Page<Service>>(`services/${serviceId}`, {
+  async getService(serviceId: string, teamId: string): Promise<Service> {
+    return this.requestWithRetry<Service>(`services/${serviceId}`, {
       method: 'GET',
       params: { teamId },
     });
@@ -450,6 +431,9 @@ export class GremlinApi {
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
         if ((lastError as any).noRetry) break;
+        if (attempt < maxRetries - 1) {
+          await new Promise(resolve => setTimeout(resolve, 2 ** attempt * 1000));
+        }
       }
     }
 

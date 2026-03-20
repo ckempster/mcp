@@ -76,29 +76,16 @@ export function createListServicesTool(api: GremlinApi) {
   return {
     name: "list_services",
     description: "Lists available reliability management services (RM Services for short). Returns service names, descriptions, score, and targeting information.",
-    schema: {
-        "$schema":"https://json-schema.org/draft/2020-12/schema",
-        "type":"object",
-        "properties":{}
-    },
-    /**
-     * Handles the list_services tool request with pagination and search
-     *
-     * @param params -  none currently, but will be extended for pagination 
-     * @returns list of services with their details
-     */
-    handler: async (params: { } ) => {
+    schema: {},
+    handler: async () => {
       try {
           const self : Self = await api.getSelf();
-          const services : Service[] =  []
-          for (const team of self.team_memberships) {
-            const teamServices : Service[] = (await api.listServicesForTeam(team)).items.map(s => {
-              // Clear this to save on data
-              s.schedulableTests = []
-              return s;
-            });
-            services.push(...teamServices);
-          }
+          const pages = await Promise.all(self.team_memberships.map(team => api.listServicesForTeam(team)));
+          const services : Service[] = pages.flatMap(page => page.items.map(s => {
+            // Clear this to save on data
+            s.schedulableTests = [];
+            return s;
+          }));
 
           return services;
       } catch (error) {

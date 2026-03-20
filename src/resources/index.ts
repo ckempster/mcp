@@ -67,11 +67,8 @@ export function registerResources(server: McpServer, api: GremlinApi) {
         const resources: ResourceItem[] = [];
         try {
           const self : Self = await api.getSelf();
-          const services : Service[] =  []
-          for (const team of self.team_memberships) {
-            const teamServices : Service[] = (await api.listServicesForTeam(team)).items;
-            services.push(...teamServices);
-          }
+          const pages = await Promise.all(self.team_memberships.map(team => api.listServicesForTeam(team)));
+          const services : Service[] = pages.flatMap(page => page.items);
           
           // Add each dataset as a resource
           services.forEach((service: Service) => {
